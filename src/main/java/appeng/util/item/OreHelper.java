@@ -46,6 +46,18 @@ public class OreHelper {
 
     private final Map<ItemRef, OreReference> references = new HashMap<>();
 
+    private static final ClassValue<Boolean> CUSTOM_METADATA = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(final Class<?> type) {
+            try {
+                return type.getMethod("getMetadata", ItemStack.class).getDeclaringClass() != Item.class
+                        || type.getMethod("getDamage", ItemStack.class).getDeclaringClass() != Item.class;
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    };
+
     /**
      * Test if the passed {@link ItemStack} is an ore.
      *
@@ -62,7 +74,7 @@ public class OreHelper {
 
             final Set<String> toAdd = new HashSet<>();
 
-            for (final String ore : OreDictionary.getOreNames()) {
+            for (final String ore : getCandidateOreNames(itemStack)) {
                 // skip ore if it is a match already or null.
                 if (ore == null || toAdd.contains(ore)) {
                     continue;
@@ -89,6 +101,23 @@ public class OreHelper {
         }
 
         return Optional.ofNullable(this.references.get(ir));
+    }
+
+    private static String[] getCandidateOreNames(final ItemStack stack) {
+        if (stack.isEmpty()) {
+            return new String[0];
+        }
+        // Forge 的反向索引按已注册物品与 damage 建立；未注册物品或自定义 metadata/damage 保留原来的完整扫描。
+        if (stack.getItem().delegate.name() == null || CUSTOM_METADATA.get(stack.getItem().getClass())) {
+            return OreDictionary.getOreNames();
+        }
+        final int[] ids = OreDictionary.getOreIDs(stack);
+        Arrays.sort(ids); // getOreNames 按矿辞 ID 排列，保留原 HashSet 的插入顺序。
+        final String[] names = new String[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            names[i] = OreDictionary.getOreName(ids[i]);
+        }
+        return names;
     }
 
     boolean sameOre(final AEItemStack aeItemStack, final IAEItemStack is) {
