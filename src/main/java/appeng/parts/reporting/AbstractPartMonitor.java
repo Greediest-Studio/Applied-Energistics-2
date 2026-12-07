@@ -79,7 +79,6 @@ public abstract class AbstractPartMonitor extends AbstractPartDisplay implements
 
     private IAEItemStack configuredItem;
     private IAEFluidStack configuredFluid;
-    private long configuredAmount;
     private String lastHumanReadableText;
     private boolean isLocked;
     private IStackWatcher myWatcher;
@@ -244,37 +243,31 @@ public abstract class AbstractPartMonitor extends AbstractPartDisplay implements
                 }
 
                 this.updateReportingValue(
-                        this.getProxy().getStorage().getInventory(AEApi.instance().storage().getStorageChannel(IItemStorageChannel.class)));
+                        this.getProxy().getStorage().getInventory(AEApi.instance().storage().getStorageChannel(IItemStorageChannel.class)),
+                        this.configuredItem);
             } else if (this.configuredFluid != null) {
                 if (this.myWatcher != null) {
                     this.myWatcher.add(this.configuredFluid);
                 }
 
                 this.updateReportingValue(
-                        this.getProxy().getStorage().getInventory(AEApi.instance().storage().getStorageChannel(IFluidStorageChannel.class)));
+                        this.getProxy().getStorage().getInventory(AEApi.instance().storage().getStorageChannel(IFluidStorageChannel.class)),
+                        this.configuredFluid);
             }
         } catch (final GridAccessException e) {
             // >.>
         }
     }
 
-    private <T extends IAEStack<T>> void updateReportingValue(final IMEMonitor<T> monitor) {
-        if (this.configuredItem != null) {
-            final IAEItemStack result = (IAEItemStack) monitor.getStorageList().findPrecise((T) this.configuredItem);
-            if (result == null) {
-                this.configuredAmount = 0;
-            } else {
-                this.configuredAmount = result.getStackSize();
-            }
-            this.configuredItem.setStackSize(this.configuredAmount);
-        } else if (this.configuredFluid != null) {
-            final IAEFluidStack result = (IAEFluidStack) monitor.getStorageList().findPrecise((T) this.configuredFluid);
-            if (result == null) {
-                this.configuredAmount = 0;
-            } else {
-                this.configuredAmount = result.getStackSize();
-            }
-            this.configuredFluid.setStackSize(this.configuredAmount);
+    private <T extends IAEStack<T>> void updateReportingValue(final IMEMonitor<T> monitor, final T displayed) {
+        final T result = monitor.getStorageList().findPrecise(displayed);
+        this.updateDisplayedAmount(displayed, result == null ? 0 : result.getStackSize());
+    }
+
+    private void updateDisplayedAmount(final IAEStack<?> displayed, final long amount) {
+        if (displayed.getStackSize() != amount) {
+            displayed.setStackSize(amount);
+            this.getHost().markForUpdate();
         }
     }
 
@@ -348,14 +341,10 @@ public abstract class AbstractPartMonitor extends AbstractPartDisplay implements
 
     @Override
     public void onStackChange(IItemList<?> o, IAEStack<?> fullStack, IAEStack<?> diffStack, IActionSource src, IStorageChannel<?> chan) {
-        this.configuredAmount = fullStack.getStackSize();
-
-        if (this.configuredItem != null) {
-            this.configuredItem.setStackSize(this.configuredAmount);
-        } else if (this.configuredFluid != null) {
-            this.configuredFluid.setStackSize(this.configuredAmount);
+        final IAEStack<?> displayed = this.getDisplayed();
+        if (displayed != null) {
+            this.updateDisplayedAmount(displayed, fullStack.getStackSize());
         }
-        this.getHost().markForUpdate();
     }
 
     @Override
