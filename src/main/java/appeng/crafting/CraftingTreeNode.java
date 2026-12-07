@@ -223,7 +223,7 @@ public class CraftingTreeNode {
 
                 if (available != null) {
 
-                    if (parent != null && available.getItem().hasContainerItem(available.getDefinition())) {
+                    if (parent != null && parent.details.isCraftable() && available.getItem().hasContainerItem(available.getDefinition())) {
                         final ItemStack is2 = Platform.getContainerItem(available.createItemStack());
                         final IAEItemStack o = AEItemStack.fromItemStack(is2);
 
@@ -275,7 +275,7 @@ public class CraftingTreeNode {
 
         if (job.isSimulation()) {
             this.bytes += l;
-            if (parent != null && this.what.getItem().hasContainerItem(this.what.getDefinition())) {
+            if (parent != null && parent.details.isCraftable() && this.what.getItem().hasContainerItem(this.what.getDefinition())) {
                 final ItemStack is2 = Platform.getContainerItem(this.what.copy().setStackSize(1).createItemStack());
                 final IAEItemStack o = AEItemStack.fromItemStack(is2);
 
