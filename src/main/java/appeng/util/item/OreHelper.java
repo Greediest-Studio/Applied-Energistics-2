@@ -52,8 +52,8 @@ public class OreHelper {
             try {
                 return type.getMethod("getMetadata", ItemStack.class).getDeclaringClass() != Item.class
                         || type.getMethod("getDamage", ItemStack.class).getDeclaringClass() != Item.class;
-            } catch (NoSuchMethodException e) {
-                throw new IllegalStateException(e);
+            } catch (NoSuchMethodException | NoClassDefFoundError e) {
+                return true;
             }
         }
     };
