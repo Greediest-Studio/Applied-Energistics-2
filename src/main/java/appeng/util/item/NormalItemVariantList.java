@@ -32,7 +32,8 @@ import java.util.Map;
  */
 class NormalItemVariantList extends ItemVariantList {
 
-    private final Reference2ObjectMap<AESharedItemStack, IAEItemStack> records = new Reference2ObjectOpenHashMap<>();
+    // 大多数物品只有少量变种，超过初始容量时仍由原哈希表自动扩容。
+    private final Reference2ObjectMap<AESharedItemStack, IAEItemStack> records = new Reference2ObjectOpenHashMap<>(2);
 
     @Override
     Map<AESharedItemStack, IAEItemStack> getRecords() {
